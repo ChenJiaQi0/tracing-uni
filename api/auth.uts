@@ -1,0 +1,55 @@
+/**
+ * 登录认证相关 API
+ */
+
+import { post, get } from '../utils/request.uts'
+
+/**
+ * 微信登录接口参数
+ */
+interface WxLoginParams {
+  code: string
+  userInfo?: any
+}
+
+/**
+ * 登录响应数据
+ */
+interface LoginResponse {
+  token: string
+  userInfo: any
+}
+
+/**
+ * 微信小程序登录校验
+ * @param code 微信登录返回的 code
+ */
+export function wxCheckRegister(code: string): Promise<LoginResponse> {
+  return get('sys/wx-mini/checkRegister', { code })
+}
+
+/**
+ * 微信小程序登录
+ * @param code 微信登录返回的 code
+ */
+export function
+ wxMiniLogin(data: any): Promise<LoginResponse> {
+  return post('sys/wx-mini/login',data,true)
+}
+
+/**
+ * 微信登录
+ * @param code 微信登录返回的 code
+ * @param userInfo 用户信息(可选)
+ */
+export function wxLogin(code: string, userInfo?: any): Promise<LoginResponse> {
+  const params: WxLoginParams = {
+    code
+  }
+
+  if (userInfo) {
+    params.userInfo = userInfo
+  }
+
+  return post('auth/wechat-login', params, true)
+}

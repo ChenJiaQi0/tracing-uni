@@ -1,0 +1,164 @@
+/**
+ * HTTP 请求封装
+ */
+
+import { BASE_URL } from '../config/env.uts'
+
+// 请求配置接口
+interface RequestConfig {
+  url: string
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
+  data?: any
+  header?: any
+  showLoading?: boolean
+  loadingText?: string
+}
+
+// 响应数据接口
+interface ResponseData {
+  code: number
+  message: string
+  result: any
+}
+
+/**
+ * HTTP 请求函数
+ */
+export function request(config: RequestConfig): Promise<any> {
+  return new Promise((resolve, reject) => {
+    // 显示加载提示
+    if (config.showLoading !== false) {
+      uni.showLoading({
+        title: config.loadingText || '加载中...',
+        mask: true
+      })
+    }
+
+    // 获取存储的 token
+    const token = uni.getStorageSync('token')
+
+    // 构建请求头
+    const header = config.header || {}
+    if (token) {
+      header['Authorization'] = `Bearer ${token}`
+    }
+
+    // 发起请求
+    uni.request({
+      url: BASE_URL + config.url,
+      method: config.method || 'GET',
+      data: config.data,
+      header: header,
+      success: (res) => {
+        // 隐藏加载提示
+        if (config.showLoading !== false) {
+          uni.hideLoading()
+        }
+
+        const response = res.data as ResponseData
+
+        // 请求成功
+        if (res.statusCode === 200) {
+          // 根据业务状态码判断
+          if (response.code === 200 || response.code === 0) {
+            resolve(response.result)
+          } else {
+            // 业务错误
+            uni.showToast({
+              title: response.message || '请求失败',
+              icon: 'none',
+              duration: 2000
+            })
+            reject(response)
+          }
+        } else if (res.statusCode === 401) {
+          // token 过期,清除登录信息
+          uni.removeStorageSync('token')
+          uni.removeStorageSync('userInfo')
+          uni.showToast({
+            title: '登录已过期,请重新登录',
+            icon: 'none',
+            duration: 2000
+          })
+          // 跳转到登录页
+          setTimeout(() => {
+            uni.reLaunch({
+              url: '/pages/login/login'
+            })
+          }, 2000)
+          reject(response)
+        } else {
+          // 其他错误
+          uni.showToast({
+            title: response.message || '请求失败',
+            icon: 'none',
+            duration: 2000
+          })
+          reject(response)
+        }
+      },
+      fail: (err) => {
+        // 隐藏加载提示
+        if (config.showLoading !== false) {
+          uni.hideLoading()
+        }
+
+        // 网络错误
+        uni.showToast({
+          title: '网络连接失败',
+          icon: 'none',
+          duration: 2000
+        })
+        reject(err)
+      }
+    })
+  })
+}
+
+/**
+ * GET 请求
+ */
+export function get(url: string, data?: any, showLoading: boolean = true): Promise<any> {
+  return request({
+    url,
+    method: 'GET',
+    data,
+    showLoading
+  })
+}
+
+/**
+ * POST 请求
+ */
+export function post(url: string, data?: any, showLoading: boolean = true): Promise<any> {
+  return request({
+    url,
+    method: 'POST',
+    data,
+    showLoading
+  })
+}
+
+/**
+ * PUT 请求
+ */
+export function put(url: string, data?: any, showLoading: boolean = true): Promise<any> {
+  return request({
+    url,
+    method: 'PUT',
+    data,
+    showLoading
+  })
+}
+
+/**
+ * DELETE 请求
+ */
+export function del(url: string, data?: any, showLoading: boolean = true): Promise<any> {
+  return request({
+    url,
+    method: 'DELETE',
+    data,
+    showLoading
+  })
+}

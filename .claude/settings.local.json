@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(xargs grep -l \"新增\\\\|添加\\\\|addItem\\\\|add.*item\")",
+      "Bash(node -e \"console.log\\(''hello''\\)\")"
+    ]
+  }
+}

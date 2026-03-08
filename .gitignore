@@ -1,0 +1,36 @@
+# ===== 编译产物 =====
+unpackage/
+dist/
+
+# ===== 依赖 =====
+node_modules/
+package/
+
+# ===== 编辑器 / IDE =====
+.hbuilderx/
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# ===== 敏感配置（内网 IP / 密钥，推送前请确认已脱敏）=====
+# config/env.uts 含有内网 IP，已用 env.example.uts 替代
+config/env.uts
+
+# ===== 测试 / 临时文件 =====
+testCaseToSnapshotFilePath.json
+jest.config.js
+jest-setup.js
+testSequencer.js
+test-main-console.uts
+*.test.uts
+coverage/
+
+# ===== uniCloud（若不使用可忽略）=====
+uniCloud-alipay/.hbuilderx/
+
+# ===== 日志 =====
+*.log
+npm-debug.log*

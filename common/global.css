@@ -1,0 +1,300 @@
+/**
+ * 全局样式文件
+ * 定义全局基础样式和通用类
+ */
+
+/* 全局字体设置 */
+page {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+               'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-size: 32rpx;
+  line-height: 1.5;
+  color: #0F172A;
+  background-color: #E2E8F0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* 重置默认样式 */
+view, text, image, scroll-view {
+  box-sizing: border-box;
+}
+
+/* 文本选择颜色 */
+::selection {
+  background-color: rgba(74, 222, 128, 0.2);
+  color: #0F172A;
+}
+
+/* 通用工具类 */
+
+/* 字体大小 */
+.text-xs {
+  font-size: 24rpx;
+}
+
+.text-sm {
+  font-size: 28rpx;
+}
+
+.text-base {
+  font-size: 32rpx;
+}
+
+.text-lg {
+  font-size: 36rpx;
+}
+
+.text-xl {
+  font-size: 40rpx;
+}
+
+.text-2xl {
+  font-size: 48rpx;
+}
+
+.text-3xl {
+  font-size: 52rpx;
+}
+
+.text-4xl {
+  font-size: 56rpx;
+}
+
+/* 字体粗细 */
+.font-light {
+  font-weight: 300;
+}
+
+.font-normal {
+  font-weight: 400;
+}
+
+.font-medium {
+  font-weight: 500;
+}
+
+.font-semibold {
+  font-weight: 600;
+}
+
+.font-bold {
+  font-weight: 700;
+}
+
+.font-extrabold {
+  font-weight: 800;
+}
+
+/* 颜色 */
+.text-primary {
+  color: #4ADE80;
+}
+
+.text-secondary {
+  color: #2DD4BF;
+}
+
+.text-dark {
+  color: #0F172A;
+}
+
+.text-gray {
+  color: #64748B;
+}
+
+.text-light-gray {
+  color: #94A3B8;
+}
+
+.text-white {
+  color: #FFFFFF;
+}
+
+/* 背景色 */
+.bg-primary {
+  background-color: #4ADE80;
+}
+
+.bg-secondary {
+  background-color: #2DD4BF;
+}
+
+.bg-white {
+  background-color: #FFFFFF;
+}
+
+.bg-gray {
+  background-color: #F8FAFC;
+}
+
+/* 间距 */
+.p-xs {
+  padding: 8rpx;
+}
+
+.p-sm {
+  padding: 16rpx;
+}
+
+.p-md {
+  padding: 24rpx;
+}
+
+.p-lg {
+  padding: 32rpx;
+}
+
+.p-xl {
+  padding: 48rpx;
+}
+
+.m-xs {
+  margin: 8rpx;
+}
+
+.m-sm {
+  margin: 16rpx;
+}
+
+.m-md {
+  margin: 24rpx;
+}
+
+.m-lg {
+  margin: 32rpx;
+}
+
+.m-xl {
+  margin: 48rpx;
+}
+
+/* 圆角 */
+.rounded-sm {
+  border-radius: 16rpx;
+}
+
+.rounded-md {
+  border-radius: 24rpx;
+}
+
+.rounded-lg {
+  border-radius: 32rpx;
+}
+
+.rounded-xl {
+  border-radius: 48rpx;
+}
+
+.rounded-full {
+  border-radius: 9999rpx;
+}
+
+/* 阴影 */
+.shadow-sm {
+  box-shadow: 0 2rpx 8rpx rgba(15, 23, 42, 0.05);
+}
+
+.shadow-md {
+  box-shadow: 0 4rpx 16rpx rgba(15, 23, 42, 0.08);
+}
+
+.shadow-lg {
+  box-shadow: 0 8rpx 24rpx rgba(15, 23, 42, 0.12);
+}
+
+.shadow-xl {
+  box-shadow: 0 16rpx 40rpx rgba(15, 23, 42, 0.15);
+}
+
+/* Flex 布局 */
+.flex {
+  display: flex;
+}
+
+.flex-row {
+  flex-direction: row;
+}
+
+.flex-col {
+  flex-direction: column;
+}
+
+.items-center {
+  align-items: center;
+}
+
+.items-start {
+  align-items: flex-start;
+}
+
+.items-end {
+  align-items: flex-end;
+}
+
+.justify-center {
+  justify-content: center;
+}
+
+.justify-between {
+  justify-content: space-between;
+}
+
+.justify-around {
+  justify-content: space-around;
+}
+
+.justify-start {
+  justify-content: flex-start;
+}
+
+.justify-end {
+  justify-content: flex-end;
+}
+
+/* 文本对齐 */
+.text-left {
+  text-align: left;
+}
+
+.text-center {
+  text-align: center;
+}
+
+.text-right {
+  text-align: right;
+}
+
+/* 行高 */
+.leading-tight {
+  line-height: 1.2;
+}
+
+.leading-normal {
+  line-height: 1.5;
+}
+
+.leading-relaxed {
+  line-height: 1.625;
+}
+
+.leading-loose {
+  line-height: 2;
+}
+
+/* 字间距 */
+.tracking-tight {
+  letter-spacing: -0.5rpx;
+}
+
+.tracking-normal {
+  letter-spacing: 0;
+}
+
+.tracking-wide {
+  letter-spacing: 0.5rpx;
+}
+
+.tracking-wider {
+  letter-spacing: 1rpx;
+}

@@ -1,0 +1,748 @@
+<template>
+	<view class="page-container">
+		<!-- 背景装饰 -->
+		<view class="bg-decoration-1"></view>
+		<view class="bg-decoration-2"></view>
+
+		<view class="content">
+			<!-- Logo 区域 -->
+			<view class="logo-section">
+				<view class="logo-wrapper">
+					<text class="logo-icon">📦</text>
+				</view>
+				<text class="app-name">物品追踪</text>
+				<text class="app-slogan">让每件物品都有迹可循</text>
+			</view>
+
+			<!-- 欢迎文字 -->
+			<view class="welcome-section">
+				<text class="welcome-title">欢迎使用</text>
+				<text class="welcome-subtitle">开启智能物品管理之旅</text>
+			</view>
+
+			<!-- 登录按钮区域 -->
+			<view class="login-section">
+				<!-- 微信登录按钮 -->
+				<button
+					:class="['login-btn-primary', isWechatPressed && !isLoading ? 'btn-pressed' : '', isLoading ? 'btn-loading' : '']"
+					@click="handleWechatLogin" @touchstart="onWechatPress" @touchend="onWechatRelease"
+					@touchcancel="onWechatRelease">
+					<view class="btn-content">
+						<image v-if="!isLoading" class="login-icon" src="/static/images/weChat.png" mode="aspectFit">
+						</image>
+						<text class="login-btn-text">{{ isLoading ? '登录中...' : '微信快捷登录' }}</text>
+					</view>
+				</button>
+
+				<!-- 手机号登录按钮 -->
+				<!--        <view :class="['login-btn-secondary', isPhonePressed ? 'btn-pressed' : '']"
+              @click="handlePhoneLogin"
+              @touchstart="onPhonePress"
+              @touchend="onPhoneRelease"
+              @touchcancel="onPhoneRelease">
+          <view class="btn-content">
+            <image class="login-icon-secondary" src="/static/images/phone.png" mode="aspectFit"></image>
+            <text class="login-btn-text-secondary">手机号登录</text>
+          </view>
+        </view> -->
+			</view>
+
+			<!-- 协议区域 -->
+			<view class="agreement-section">
+				<view class="checkbox-wrapper" @click="toggleAgreement">
+					<view :class="['checkbox', isAgreed ? 'checkbox-checked' : '']">
+						<text v-if="isAgreed" class="checkbox-icon">✓</text>
+					</view>
+					<text class="agreement-text">
+						我已阅读并同意
+						<text class="agreement-link" @click.stop="viewUserAgreement">《用户协议》</text>
+						和
+						<text class="agreement-link" @click.stop="viewPrivacyPolicy">《隐私政策》</text>
+					</text>
+				</view>
+			</view>
+
+			<!-- 底部装饰文字 -->
+			<view class="footer-section">
+				<text class="footer-text">安全登录 · 保护隐私</text>
+			</view>
+		</view>
+		<!-- //授权弹框 -->
+		<view class="auth_wrap" :class="isAuth?'show':''">
+			<view class="mask"></view>
+			<view class="auth_content">
+				<view class="auth_top">
+					<view class="ptitle">获取您的昵称、头像、手机号</view>
+					<view class="txt">获取用户头像、昵称、手机号信息，主要用于完善个人资料，向用户提供更好使用体验</view>
+					<view class="close" @tap="closePopup">
+						<image src="../../static/close_x.png" mode=""></image>
+					</view>
+				</view>
+				<view class="auth_ul">
+					<view class="auth_li">
+						<view class="tit">头像</view>
+						<view class="rit">
+							<button class="avatar-wrapper" open-type="chooseAvatar" @chooseavatar="onChooseAvatar">
+								<image class="avatar" :src="avatarUrl"></image>
+							</button>
+						</view>
+					</view>
+					<view class="auth_li">
+						<view class="tit">昵称</view>
+						<view class="rit">
+							<input type="nickname" class="weui-input" placeholder="请输入昵称" @blur="onNickname" />
+						</view>
+					</view>
+				</view>
+				<view class="confirm_btn" @tap.stop="WxgetUserProfile">保存</view>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script lang="uts">
+	import { post } from '../../utils/request.uts'
+	import { wxMiniLogin, wxCheckRegister } from '../../api/auth.uts'
+	import { BASE_URL, MINIO_BASE_URL } from '../../config/env.uts'
+	import { fetchMemberInfo } from '../../api/membership.uts'
+	export default {
+		data() {
+			return {
+				isAgreed: false,
+				isWechatPressed: false,
+				isPhonePressed: false,
+				isLoading: false,
+				isAuth: false, //控制授权弹框显示与隐藏
+				avatarUrl: '../../static/logo.png', //头像
+				nickName: '', //昵称
+				openId: '',
+				isRegister: false,
+			}
+		},
+		onLoad() {
+			this.checkRegister();
+		},
+		methods: {
+			WxgetUserProfile() {
+				const userInfo = {
+					avatar: this.avatarUrl.replace(MINIO_BASE_URL,""),
+					thirdUserId: this.openId,
+					realname: this.nickName
+				}
+				console.log(userInfo);
+				wxMiniLogin(userInfo).then((data) => {
+					console.log(data);
+					uni.setStorageSync('token', data.token)
+					uni.setStorageSync('nickName', data.userInfo.realname)
+					uni.setStorageSync('avatarUrl', data.userInfo.avatar)
+					// 登录成功后拉取会员状态，写入全局 store
+					// fetchMemberInfo()
+					uni.switchTab({
+						url: "/pages/index/index"
+					})
+				})
+			},
+			checkRegister() {
+				uni.login({
+					provider: 'weixin',
+					success: (res) => {
+						const code = res.code
+						wxCheckRegister(code).then((data) => {
+							this.isRegister = data.isRegister
+							this.openId = data.openId
+							if (data.isRegister) {
+								this.isAuth = false
+							}
+						})
+					}
+				});
+			},
+			//关闭授权弹框
+			closePopup() {
+				this.isAuth = false;
+				this.isLoading = false;
+			},
+			//监听昵称变化
+			onNickname(e) {
+				this.nickName = e.detail.value;
+			},
+			// 选择头像后上传到 MinIO（通过 JeecgBoot /sys/common/upload 中转）
+			onChooseAvatar(e) {
+				const tempFilePath = e.detail.avatarUrl;
+				const token = uni.getStorageSync('token');
+				uni.showLoading({ title: '上传中...', mask: true });
+				uni.uploadFile({
+					url: BASE_URL + 'sys/common/upload',
+					filePath: tempFilePath,
+					name: 'file',
+					header: { 'Authorization': 'Bearer ' + token },
+					formData: { 'biz': 'userAvatar' },
+					success: (res) => {
+						uni.hideLoading();
+						if (res.statusCode === 200) {
+							const result = JSON.parse(res.data);
+							if (result.code === 200 || result.code === 0) {
+								// 后端返回相对路径，拼接 MinIO 访问地址
+								this.avatarUrl = MINIO_BASE_URL + result.message;
+							} else {
+								uni.showToast({ title: result.message || '上传失败', icon: 'none' });
+							}
+						} else {
+							uni.showToast({ title: '上传失败，请重试', icon: 'none' });
+						}
+					},
+					fail: () => {
+						uni.hideLoading();
+						uni.showToast({ title: '头像上传失败，请重试', icon: 'none' });
+					}
+				});
+			},
+			// 切换协议同意状态
+			toggleAgreement() {
+				this.isAgreed = !this.isAgreed
+			},
+
+			// 微信按钮按下
+			onWechatPress() {
+				this.isWechatPressed = true
+			},
+
+			// 微信按钮释放
+			onWechatRelease() {
+				this.isWechatPressed = false
+			},
+
+			// 手机按钮按下
+			onPhonePress() {
+				this.isPhonePressed = true
+			},
+
+			// 手机按钮释放
+			onPhoneRelease() {
+				this.isPhonePressed = false
+			},
+
+			// 微信登录 - 核心流程
+			handleWechatLogin() {
+				// 检查是否同意协议
+				if (!this.isAgreed) {
+					uni.showToast({ title: '请先同意用户协议和隐私政策', icon: 'none', duration: 2000 })
+					return
+				}
+				// 防重复点击
+				if (this.isLoading) return
+				if (this.isRegister) {
+					// 已注册：直接用 openId 登录，不弹窗不覆盖用户数据
+					this.loginDirect()
+				} else {
+					// 未注册：弹出授权框让用户选头像、填昵称
+					this.isLoading = true
+					this.isAuth = true
+				}
+			},
+
+			// 已注册用户直接登录（openId 换 token，不修改用户资料）
+			loginDirect() {
+				this.isLoading = true
+				wxMiniLogin({ thirdUserId: this.openId }).then((data) => {
+					uni.setStorageSync('token', data.token)
+					uni.setStorageSync('nickName', data.userInfo.realname)
+					uni.setStorageSync('avatarUrl', data.userInfo.avatar)
+					//fetchMemberInfo()
+					uni.switchTab({ url: '/pages/index/index' })
+				}).catch(() => {
+					this.isLoading = false
+					uni.showToast({ title: '登录失败，请重试', icon: 'none' })
+				})
+			},
+
+			// 登录失败统一处理
+			_onLoginFail(msg : string, showToast : boolean = true) {
+				uni.hideLoading()
+				this.isLoading = false
+				if (showToast) {
+					uni.showToast({ title: msg, icon: 'none', duration: 2000 })
+				}
+			},
+
+			// 手机号登录
+			handlePhoneLogin() {
+				if (!this.isAgreed) {
+					uni.showToast({
+						title: '请先同意用户协议和隐私政策',
+						icon: 'none',
+						duration: 2000
+					})
+					return
+				}
+
+				console.log('手机号登录')
+				uni.showToast({
+					title: '手机号登录功能开发中',
+					icon: 'none',
+					duration: 2000
+				})
+
+				// TODO: 跳转到手机号登录页面
+				// uni.navigateTo({
+				//   url: '/pages/phone-login/phone-login'
+				// })
+			},
+
+			// 查看用户协议
+			viewUserAgreement() {
+				console.log('查看用户协议')
+				uni.showToast({
+					title: '用户协议',
+					icon: 'none'
+				})
+				// TODO: 跳转到用户协议页面
+				// uni.navigateTo({
+				//   url: '/pages/agreement/user-agreement'
+				// })
+			},
+
+			// 查看隐私政策
+			viewPrivacyPolicy() {
+				console.log('查看隐私政策')
+				uni.showToast({
+					title: '隐私政策',
+					icon: 'none'
+				})
+				// TODO: 跳转到隐私政策页面
+				// uni.navigateTo({
+				//   url: '/pages/agreement/privacy-policy'
+				// })
+			}
+		}
+	}
+</script>
+
+<style lang="scss" scoped>
+	/* 页面容器 */
+	.page-container {
+		position: fixed;
+		top: 0;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		background-color: #E2E8F0;
+		overflow: hidden;
+	}
+
+	/* 背景装饰 */
+	.bg-decoration-1 {
+		position: absolute;
+		top: -100rpx;
+		right: -80rpx;
+		width: 400rpx;
+		height: 400rpx;
+		background: linear-gradient(135deg, #4ADE80 0%, #2DD4BF 100%);
+		border-radius: 50%;
+		opacity: 0.1;
+	}
+
+	.bg-decoration-2 {
+		position: absolute;
+		bottom: -120rpx;
+		left: -100rpx;
+		width: 500rpx;
+		height: 500rpx;
+		background: linear-gradient(135deg, #2DD4BF 0%, #4ADE80 100%);
+		border-radius: 50%;
+		opacity: 0.08;
+	}
+
+	/* 内容区域 */
+	.content {
+		position: relative;
+		z-index: 1;
+		padding: 120rpx 48rpx 80rpx;
+		height: 100%;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	/* Logo 区域 */
+	.logo-section {
+		margin-bottom: 100rpx;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.logo-wrapper {
+		width: 180rpx;
+		height: 180rpx;
+		background: linear-gradient(135deg, #4ADE80 0%, #2DD4BF 100%);
+		border-radius: 52rpx;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		margin-bottom: 40rpx;
+		box-shadow: 0 24rpx 60rpx rgba(74, 222, 128, 0.35);
+	}
+
+	.logo-icon {
+		font-size: 88rpx;
+	}
+
+	.app-name {
+		font-size: 60rpx;
+		font-weight: 700;
+		color: #0F172A;
+		margin-bottom: 20rpx;
+		letter-spacing: 3rpx;
+	}
+
+	.app-slogan {
+		font-size: 30rpx;
+		font-weight: 400;
+		color: #64748B;
+		letter-spacing: 1.5rpx;
+	}
+
+	/* 欢迎区域 */
+	.welcome-section {
+		margin-bottom: 120rpx;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.welcome-title {
+		font-size: 52rpx;
+		font-weight: 700;
+		color: #0F172A;
+		margin-bottom: 16rpx;
+		letter-spacing: 2rpx;
+	}
+
+	.welcome-subtitle {
+		font-size: 32rpx;
+		font-weight: 400;
+		color: #64748B;
+		letter-spacing: 1rpx;
+	}
+
+	/* 登录区域 */
+	.login-section {
+		width: 100%;
+		margin-bottom: 60rpx;
+	}
+
+	/* 主登录按钮（微信） */
+	.login-btn-primary {
+		width: 100%;
+		height: 120rpx;
+		background: linear-gradient(135deg, #07C160 0%, #06AD56 100%);
+		border-radius: 60rpx;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		margin-bottom: 32rpx;
+		box-shadow: 0 20rpx 48rpx rgba(7, 193, 96, 0.35);
+		transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+		position: relative;
+		overflow: hidden;
+		transform: scale(1);
+	}
+
+	.btn-content {
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.login-icon {
+		width: 48rpx;
+		height: 48rpx;
+		margin-right: 16rpx;
+		filter: brightness(0) invert(1);
+		flex-shrink: 0;
+	}
+
+	.login-btn-text {
+		font-size: 34rpx;
+		font-weight: 600;
+		color: #FFFFFF;
+		letter-spacing: 2rpx;
+		line-height: 1;
+	}
+
+	/* 次要登录按钮（手机号） */
+	.login-btn-secondary {
+		width: 100%;
+		height: 120rpx;
+		background-color: #FFFFFF;
+		border-radius: 60rpx;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		border: 3rpx solid #E2E8F0;
+		box-shadow: 0 8rpx 24rpx rgba(15, 23, 42, 0.08);
+		transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+		position: relative;
+		overflow: hidden;
+		transform: scale(1);
+	}
+
+	.login-icon-secondary {
+		width: 44rpx;
+		height: 44rpx;
+		margin-right: 16rpx;
+		flex-shrink: 0;
+	}
+
+	.login-btn-text-secondary {
+		font-size: 34rpx;
+		font-weight: 600;
+		color: #0F172A;
+		letter-spacing: 2rpx;
+		line-height: 1;
+	}
+
+	/* 协议区域 */
+	.agreement-section {
+		width: 100%;
+		margin-bottom: 48rpx;
+	}
+
+	.checkbox-wrapper {
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		gap: 20rpx;
+	}
+
+	.checkbox {
+		width: 44rpx;
+		height: 44rpx;
+		border: 3rpx solid #CBD5E1;
+		border-radius: 12rpx;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		background-color: #FFFFFF;
+		flex-shrink: 0;
+		margin-top: 2rpx;
+		transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+		box-shadow: 0 2rpx 8rpx rgba(15, 23, 42, 0.05);
+	}
+
+	.checkbox-checked {
+		background: linear-gradient(135deg, #4ADE80 0%, #2DD4BF 100%);
+		border-color: #4ADE80;
+		box-shadow: 0 4rpx 12rpx rgba(74, 222, 128, 0.25);
+	}
+
+	.checkbox-icon {
+		font-size: 28rpx;
+		font-weight: 700;
+		color: #FFFFFF;
+	}
+
+	.agreement-text {
+		font-size: 28rpx;
+		font-weight: 400;
+		color: #64748B;
+		line-height: 1.7;
+		flex: 1;
+	}
+
+	.agreement-link {
+		color: #4ADE80;
+		font-weight: 600;
+	}
+
+	/* 按钮按下效果 */
+	.btn-pressed {
+		transform: scale(0.96) !important;
+		opacity: 0.9;
+	}
+
+	/* 登录中状态 */
+	.btn-loading {
+		opacity: 0.75;
+	}
+
+	/* 底部区域 */
+	.footer-section {
+		position: absolute;
+		bottom: 60rpx;
+		left: 0;
+		right: 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.footer-text {
+		font-size: 24rpx;
+		font-weight: 400;
+		color: #94A3B8;
+		letter-spacing: 1rpx;
+	}
+
+	//授权弹框 start
+	.auth_wrap {
+		position: fixed;
+		width: 100%;
+		bottom: -120%;
+		z-index: 1000;
+		transition: all 0.35s linear;
+
+		&.show {
+			bottom: 0;
+			transition: all 0.35s linear;
+
+			.mask {
+				display: block;
+			}
+		}
+
+		.mask {
+			width: 100%;
+			height: 100vh;
+			position: fixed;
+			background: rgba(0, 0, 0, 0.5);
+			z-index: 98;
+			top: 0;
+			display: none;
+		}
+
+		.auth_content {
+			padding: 32rpx 32rpx 72rpx 32rpx;
+			position: relative;
+			z-index: 99;
+			background: #fff;
+			border-radius: 16rpx 16rpx 0 0;
+
+			.auth_top {
+				position: relative;
+
+				.ptitle {
+					font-size: 30rpx;
+					font-weight: bold;
+					margin-bottom: 24rpx;
+				}
+
+				.txt {
+					font-size: 26rpx;
+					color: #999;
+				}
+
+				.close {
+					width: 26rpx;
+					height: 26rpx;
+					position: absolute;
+					right: 0;
+					top: 0;
+
+					image {
+						width: 100%;
+						height: 100%;
+					}
+				}
+			}
+
+			.auth_ul {
+				margin-top: 16rpx;
+
+				.auth_li {
+					display: flex;
+					align-items: center;
+					border-top: solid 1px #f5f5f5;
+					padding: 24rpx 0;
+
+					&:last-child {
+						border-bottom: solid 1px #f5f5f5;
+					}
+
+					.tit {
+						width: 140rpx;
+						font-size: 30rpx;
+					}
+
+					.rit {
+						width: calc(100% - 140rpx);
+
+						input {
+							font-size: 28rpx;
+							height: 72rpx;
+							width: 100%;
+						}
+
+						image {
+							width: 54rpx;
+							height: 54rpx;
+							border-radius: 50%;
+						}
+
+						button {
+							width: 100%;
+							height: 72rpx;
+							background: #fff;
+							text-align: left;
+							padding: 0;
+
+							&:after {
+								border: solid 1px #fff;
+							}
+
+							// opacity: 0;
+						}
+					}
+				}
+			}
+
+			.confirm_btn {
+				width: 420rpx;
+				margin: 46rpx auto 0 auto;
+				background: #39b54a;
+				color: #fff;
+				border-radius: 8rpx;
+				height: 94rpx;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				font-size: 30rpx;
+			}
+		}
+	}
+
+	//授权弹框 end
+
+	.header {
+		height: 400rpx;
+		display: flex;
+		justify-content: center;
+		align-items: center;
+
+		image {
+			width: 200rpx;
+			height: 200rpx;
+		}
+	}
+
+	.bottom {
+		background: #fff;
+		font-size: 30rpx;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		color: #39b54a;
+		width: calc(100% - 64rpx);
+		margin: 0 32rpx;
+		border: solid 1px #39b54a;
+		border-radius: 40rpx;
+
+		image {
+			width: 54rpx;
+			height: 54rpx;
+			margin-right: 16rpx;
+		}
+	}
+</style>

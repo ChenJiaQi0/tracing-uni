@@ -1,0 +1,634 @@
+<template>
+  <view class="page-container">
+
+    <!-- 顶部导航 -->
+    <view style="position: absolute; top: 0; left: 0; right: 0; height: 112rpx; flex-direction: row; align-items: center; justify-content: space-between; padding: 44rpx 32rpx 0; background-color: #F0F4F8; z-index: 100;">
+      <view class="close-btn" @click="goBack">
+        <text class="close-icon">✕</text>
+      </view>
+      <text class="navbar-title">添加新物品</text>
+      <view style="width: 68rpx;"></view>
+    </view>
+
+    <!-- 滚动内容区 -->
+    <scroll-view scroll-y="true" style="position: absolute; top: 112rpx; left: 0; right: 0; bottom: 136rpx; background-color: #F0F4F8;">
+      <view style="padding-bottom: 24rpx;">
+
+        <!-- 图片预览 -->
+        <view style="padding: 24rpx 32rpx 0;">
+          <view class="photo-wrapper" @click="reSelectImage">
+            <image v-if="imageUrl" class="photo-image" :src="imageUrl" mode="aspectFill"></image>
+            <view v-else style="width: 100%; height: 100%; align-items: center; justify-content: center; flex-direction: column;">
+              <text style="font-size: 80rpx; opacity: 0.4;">📷</text>
+              <text style="font-size: 28rpx; color: #94A3B8; margin-top: 16rpx;">点击添加图片</text>
+            </view>
+            <view v-if="imageUrl" class="retake-btn">
+              <text style="font-size: 24rpx; margin-right: 6rpx;">📷</text>
+              <text class="retake-text">重拍</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 物品名称 -->
+        <view class="card">
+          <!-- 标题行：左右布局 -->
+          <view style="width: 100%; flex-direction: row; align-items: center; margin-bottom: 20rpx;">
+            <view class="icon-box">
+              <text style="font-size: 24rpx;">📦</text>
+            </view>
+            <text class="sec-title">物品名称</text>
+          </view>
+          <input class="full-input" v-model="form.name" placeholder="例如：索尼降噪耳机" placeholder-style="color: #94A3B8;" maxlength="50" />
+        </view>
+
+        <!-- 存放位置 -->
+        <view class="card">
+          <!-- 标题行 -->
+          <view style="width: 100%; flex-direction: row; align-items: center; margin-bottom: 20rpx;">
+            <view class="icon-box">
+              <text style="font-size: 24rpx;">📍</text>
+            </view>
+            <text class="sec-title">存放位置</text>
+          </view>
+
+          <!-- 两列：房间 + 具体位置 -->
+          <view style="width: 100%; flex-direction: row; margin-bottom: 20rpx;">
+            <view style="flex: 1; margin-right: 16rpx;">
+              <text class="col-label">房间</text>
+              <picker mode="selector" :range="roomOptions" :value="selectedRoomIndex" @change="onRoomChange">
+                <view style="width: 100%; height: 80rpx; background-color: #F8FAFC; border: 1.5rpx solid #E2E8F0; border-radius: 16rpx; padding: 0 20rpx; flex-direction: row; align-items: center; justify-content: space-between;">
+                  <text class="picker-val">{{ roomOptions[selectedRoomIndex] }}</text>
+                  <text class="picker-chevron">▾</text>
+                </view>
+              </picker>
+            </view>
+            <view style="flex: 1;">
+              <text class="col-label">具体位置</text>
+              <input class="col-input" v-model="form.location" placeholder="例如：A1柜" placeholder-style="color: #94A3B8;" maxlength="30" />
+            </view>
+          </view>
+
+          <!-- 快捷位置：三个横向等宽 -->
+          <view style="width: 100%; flex-direction: row;">
+            <view
+              v-for="(btn, idx) in quickLocations"
+              :key="idx"
+              :class="['quick-btn', selectedQuick === idx ? 'quick-btn-active' : '']"
+              :style="'flex: 1; flex-direction: column; align-items: center; justify-content: center;' + (idx < quickLocations.length - 1 ? ' margin-right: 14rpx;' : '')"
+              @click="selectQuick(idx)"
+            >
+              <text style="font-size: 26rpx; margin-bottom: 6rpx;">🗃️</text>
+              <text :class="['quick-text', selectedQuick === idx ? 'quick-text-active' : '']">{{ btn.label }}</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 标签分类 -->
+        <view class="card">
+          <!-- 标题行 -->
+          <view style="width: 100%; flex-direction: row; align-items: center; margin-bottom: 20rpx;">
+            <view class="icon-box">
+              <text style="font-size: 24rpx;">🏷️</text>
+            </view>
+            <text class="sec-title">标签分类</text>
+          </view>
+
+          <!-- 标签横向 wrap -->
+          <view style="width: 100%; flex-direction: row; flex-wrap: wrap; margin-bottom: 16rpx;">
+            <view
+              v-for="(tag, idx) in availableTags"
+              :key="idx"
+              :class="['tag-pill', selectedTags.includes(idx) ? 'tag-pill-active' : '']"
+              style="margin-right: 14rpx; margin-bottom: 14rpx;"
+              @click="toggleTag(idx)"
+            >
+              <text :class="['tag-text', selectedTags.includes(idx) ? 'tag-text-active' : '']">#{{ tag }}</text>
+            </view>
+          </view>
+
+          <!-- 自定义标签输入：左右布局 -->
+          <view style="width: 100%; flex-direction: row; align-items: center; border-top: 1.5rpx solid #F1F5F9; padding-top: 20rpx;">
+            <input class="tag-add-input" v-model="customTagInput" placeholder="添加自定义标签..." placeholder-style="color: #94A3B8;" maxlength="10" @confirm="addCustomTag" />
+            <view class="tag-add-btn" @click="addCustomTag">
+              <text class="tag-add-text">添加</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 备注信息 -->
+        <view class="card">
+          <!-- 标题行 -->
+          <view style="width: 100%; flex-direction: row; align-items: center; margin-bottom: 20rpx;">
+            <view class="icon-box">
+              <text style="font-size: 24rpx;">📋</text>
+            </view>
+            <text class="sec-title">备注信息</text>
+            <text style="font-size: 24rpx; color: #94A3B8; margin-left: 8rpx;">（可选）</text>
+          </view>
+          <view class="textarea-box">
+            <textarea class="remarks-textarea" v-model="form.remark" placeholder="记录物品的特征、用途等信息..." placeholder-style="color: #94A3B8;" maxlength="200" auto-height />
+          </view>
+        </view>
+
+        <!-- 附加信息 -->
+        <view class="card">
+          <view style="width: 100%; flex-direction: row; align-items: center; justify-content: space-between; padding: 6rpx 0;">
+            <view style="flex-direction: row; align-items: center;">
+              <text style="font-size: 28rpx; margin-right: 12rpx;">📅</text>
+              <text style="font-size: 28rpx; font-weight: 500; color: #1E293B;">添加时间</text>
+            </view>
+            <text style="font-size: 26rpx; color: #64748B;">{{ todayStr }}</text>
+          </view>
+          <view style="height: 1rpx; background-color: #F1F5F9; margin: 12rpx 0;"></view>
+          <view style="width: 100%; flex-direction: row; align-items: center; justify-content: space-between; padding: 6rpx 0;" @click="pickMoreImages">
+            <view style="flex-direction: row; align-items: center;">
+              <text style="font-size: 28rpx; margin-right: 12rpx;">🖼️</text>
+              <text style="font-size: 28rpx; font-weight: 500; color: #1E293B;">附加照片</text>
+            </view>
+            <text style="font-size: 26rpx; font-weight: 600; color: #4ADE80;">{{ extraImages.length > 0 ? '+' + extraImages.length + ' 张' : '+ 添加' }}</text>
+          </view>
+        </view>
+
+      </view>
+    </scroll-view>
+
+    <!-- 底部操作栏：左右布局 -->
+    <view style="position: absolute; bottom: 0; left: 0; right: 0; height: 136rpx; flex-direction: row; align-items: center; padding: 0 32rpx 40rpx; background-color: #FFFFFF; border-top: 1rpx solid #F1F5F9;">
+      <view class="cancel-btn" style="margin-right: 20rpx;" @click="goBack">
+        <text class="cancel-text">取消</text>
+      </view>
+      <view :class="['save-btn', isSubmitting ? 'save-btn-disabled' : '']" style="flex: 1;" @click="handleSubmit">
+        <text class="save-text">{{ isSubmitting ? '保存中...' : '保存物品' }}</text>
+      </view>
+    </view>
+
+  </view>
+</template>
+
+<script lang="uts">
+import { BASE_URL, MINIO_BASE_URL } from '../../config/env.uts'
+
+export default {
+  data() {
+    return {
+      imageUrl: '',
+      uploadedUrl: '',
+      isSubmitting: false,
+      todayStr: '',
+      form: {
+        name: '',
+        location: '',
+        remark: '',
+      },
+      roomOptions: ['书房', '卧室', '客厅', '餐厅', '厨房', '浴室', '储物间', '阳台'],
+      selectedRoomIndex: 2,
+      quickLocations: [
+        { label: '书房 A1柜', room: '书房', location: 'A1柜' },
+        { label: '卧室梳妆台', room: '卧室', location: '梳妆台' },
+        { label: '客厅电视柜', room: '客厅', location: '电视柜' },
+      ],
+      selectedQuick: -1,
+      availableTags: ['数码配件', '充电线', '常用', '衣物', '书籍', '厨具'],
+      selectedTags: [] as number[],
+      customTagInput: '',
+      extraImages: [] as string[],
+    }
+  },
+
+  onLoad(options : any) {
+    const now = new Date()
+    const y = now.getFullYear()
+    const m = (now.getMonth() + 1).toString().padStart(2, '0')
+    const d = now.getDate().toString().padStart(2, '0')
+    this.todayStr = y + '年' + m + '月' + d + '日'
+    const filePath = options.filePath
+    if (filePath) {
+      this.imageUrl = decodeURIComponent(filePath)
+    }
+  },
+
+  methods: {
+    reSelectImage() {
+      uni.chooseMedia({
+        count: 1,
+        mediaType: ['image'],
+        sourceType: ['camera'],
+        success: (res) => {
+          this.imageUrl = res.tempFiles[0].tempFilePath
+          this.uploadedUrl = ''
+        }
+      })
+    },
+
+    pickMoreImages() {
+      uni.chooseMedia({
+        count: 9,
+        mediaType: ['image'],
+        sourceType: ['album', 'camera'],
+        success: (res) => {
+          this.extraImages = res.tempFiles.map((f) => f.tempFilePath)
+        }
+      })
+    },
+
+    onRoomChange(e : any) {
+      this.selectedRoomIndex = parseInt(e.detail.value)
+      this.selectedQuick = -1
+    },
+
+    selectQuick(idx : number) {
+      if (this.selectedQuick === idx) {
+        this.selectedQuick = -1
+        return
+      }
+      this.selectedQuick = idx
+      const q = this.quickLocations[idx]
+      const ri = this.roomOptions.indexOf(q.room)
+      if (ri >= 0) this.selectedRoomIndex = ri
+      this.form.location = q.location
+    },
+
+    toggleTag(idx : number) {
+      const pos = this.selectedTags.indexOf(idx)
+      if (pos >= 0) {
+        this.selectedTags.splice(pos, 1)
+      } else {
+        this.selectedTags.push(idx)
+      }
+    },
+
+    addCustomTag() {
+      const tag = this.customTagInput.trim()
+      if (!tag) return
+      if (this.availableTags.includes(tag)) {
+        uni.showToast({ title: '标签已存在', icon: 'none' })
+        return
+      }
+      this.availableTags.push(tag)
+      this.selectedTags.push(this.availableTags.length - 1)
+      this.customTagInput = ''
+    },
+
+    goBack() {
+      uni.navigateBack()
+    },
+
+    handleSubmit() {
+      if (!this.form.name.trim()) {
+        uni.showToast({ title: '请输入物品名称', icon: 'none' })
+        return
+      }
+      if (this.isSubmitting) return
+      this.isSubmitting = true
+      if (this.imageUrl && !this.uploadedUrl) {
+        this.uploadThenSave()
+      } else {
+        this.saveItem()
+      }
+    },
+
+    uploadThenSave() {
+      const token = uni.getStorageSync('token')
+      uni.showLoading({ title: '图片上传中...', mask: true })
+      uni.uploadFile({
+        url: BASE_URL + 'sys/common/upload',
+        filePath: this.imageUrl,
+        name: 'file',
+        header: { 'Authorization': 'Bearer ' + token },
+        formData: { 'biz': 'itemImage' },
+        success: (res) => {
+          uni.hideLoading()
+          if (res.statusCode === 200) {
+            const result = JSON.parse(res.data)
+            if (result.code === 200 || result.code === 0) {
+              this.uploadedUrl = MINIO_BASE_URL + result.result
+              this.saveItem()
+            } else {
+              this.isSubmitting = false
+              uni.showToast({ title: result.message || '图片上传失败', icon: 'none' })
+            }
+          } else {
+            this.isSubmitting = false
+            uni.showToast({ title: '图片上传失败，请重试', icon: 'none' })
+          }
+        },
+        fail: () => {
+          uni.hideLoading()
+          this.isSubmitting = false
+          uni.showToast({ title: '图片上传失败，请重试', icon: 'none' })
+        }
+      })
+    },
+
+    saveItem() {
+      const token = uni.getStorageSync('token')
+      const room = this.roomOptions[this.selectedRoomIndex]
+      const fullLocation = this.form.location.trim() ? room + ' ' + this.form.location.trim() : room
+      const tags = this.selectedTags.map((i) => this.availableTags[i])
+      uni.request({
+        url: BASE_URL + 'sys/item/add',
+        method: 'POST',
+        header: {
+          'Authorization': 'Bearer ' + token,
+          'Content-Type': 'application/json'
+        },
+        data: {
+          name: this.form.name,
+          location: fullLocation,
+          remark: this.form.remark,
+          image: this.uploadedUrl,
+          tags: tags.join(','),
+        },
+        success: (res : any) => {
+          this.isSubmitting = false
+          const result = res.data
+          if (result.code === 200 || result.code === 0) {
+            uni.showToast({ title: '保存成功', icon: 'success' })
+            setTimeout(() => { uni.navigateBack() }, 1200)
+          } else {
+            uni.showToast({ title: result.message || '保存失败', icon: 'none' })
+          }
+        },
+        fail: () => {
+          this.isSubmitting = false
+          uni.showToast({ title: '网络错误，请重试', icon: 'none' })
+        }
+      })
+    }
+  }
+}
+</script>
+
+<style>
+.page-container {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background-color: #F0F4F8;
+}
+
+/* 关闭按钮 */
+.close-btn {
+  width: 68rpx;
+  height: 68rpx;
+  background-color: #FFFFFF;
+  border-radius: 34rpx;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2rpx 8rpx rgba(15, 23, 42, 0.08);
+  flex-shrink: 0;
+}
+
+.close-icon {
+  font-size: 26rpx;
+  color: #475569;
+  font-weight: 600;
+}
+
+.navbar-title {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: #1E293B;
+}
+
+/* 图片区 */
+.photo-wrapper {
+  width: 100%;
+  height: 440rpx;
+  border-radius: 28rpx;
+  overflow: hidden;
+  background-color: #DCE8F5;
+  position: relative;
+}
+
+.photo-image {
+  width: 100%;
+  height: 100%;
+}
+
+.retake-btn {
+  position: absolute;
+  bottom: 20rpx;
+  right: 20rpx;
+  flex-direction: row;
+  align-items: center;
+  padding: 12rpx 24rpx;
+  background-color: rgba(255,255,255,0.88);
+  border-radius: 24rpx;
+}
+
+.retake-text {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #1E293B;
+}
+
+/* 卡片 */
+.card {
+  margin: 20rpx 32rpx 0;
+  background-color: #FFFFFF;
+  border-radius: 24rpx;
+  padding: 28rpx;
+}
+
+/* 区块图标框 */
+.icon-box {
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 12rpx;
+  background-color: #DCFCE7;
+  align-items: center;
+  justify-content: center;
+  margin-right: 12rpx;
+  flex-shrink: 0;
+}
+
+.sec-title {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #1E293B;
+}
+
+/* 输入框 */
+.full-input {
+  width: 100%;
+  height: 80rpx;
+  background-color: #F8FAFC;
+  border-radius: 16rpx;
+  border: 1.5rpx solid #E2E8F0;
+  padding: 0 24rpx;
+  font-size: 30rpx;
+  color: #1E293B;
+}
+
+.col-label {
+  font-size: 24rpx;
+  color: #64748B;
+  font-weight: 500;
+  display: block;
+  margin-bottom: 10rpx;
+}
+
+.picker-box {
+  height: 80rpx;
+  background-color: #F8FAFC;
+  border: 1.5rpx solid #E2E8F0;
+  border-radius: 16rpx;
+  padding: 0 20rpx;
+}
+
+.picker-val {
+  font-size: 30rpx;
+  color: #1E293B;
+  font-weight: 500;
+}
+
+.picker-chevron {
+  font-size: 22rpx;
+  color: #94A3B8;
+}
+
+.col-input {
+  width: 100%;
+  height: 80rpx;
+  background-color: #F8FAFC;
+  border: 1.5rpx solid #E2E8F0;
+  border-radius: 16rpx;
+  padding: 0 20rpx;
+  font-size: 30rpx;
+  color: #1E293B;
+}
+
+/* 快捷位置按钮 */
+.quick-btn {
+  padding: 16rpx 8rpx;
+  background-color: #F8FAFC;
+  border: 1.5rpx solid #E2E8F0;
+  border-radius: 16rpx;
+  min-height: 80rpx;
+}
+
+.quick-btn-active {
+  background-color: #F0FDF4;
+  border-color: #4ADE80;
+}
+
+.quick-text {
+  font-size: 22rpx;
+  color: #64748B;
+  font-weight: 500;
+  text-align: center;
+}
+
+.quick-text-active {
+  color: #16A34A;
+  font-weight: 600;
+}
+
+/* 标签 */
+.tag-pill {
+  padding: 12rpx 22rpx;
+  background-color: #FFFFFF;
+  border-radius: 20rpx;
+  border: 1.5rpx solid #BBF7D0;
+}
+
+.tag-pill-active {
+  background-color: #DCFCE7;
+  border-color: #4ADE80;
+}
+
+.tag-text {
+  font-size: 26rpx;
+  font-weight: 500;
+  color: #4ADE80;
+}
+
+.tag-text-active {
+  color: #16A34A;
+  font-weight: 600;
+}
+
+.tag-add-input {
+  flex: 1;
+  height: 72rpx;
+  background-color: #F8FAFC;
+  border: 1.5rpx solid #E2E8F0;
+  border-radius: 14rpx;
+  padding: 0 20rpx;
+  font-size: 28rpx;
+  color: #1E293B;
+  margin-right: 16rpx;
+}
+
+.tag-add-btn {
+  height: 72rpx;
+  padding: 0 32rpx;
+  background-color: #FFFFFF;
+  border: 1.5rpx solid #E2E8F0;
+  border-radius: 14rpx;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tag-add-text {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #475569;
+}
+
+/* 备注 */
+.textarea-box {
+  background-color: #F8FAFC;
+  border: 1.5rpx solid #E2E8F0;
+  border-radius: 16rpx;
+  padding: 20rpx;
+  min-height: 160rpx;
+}
+
+.remarks-textarea {
+  width: 100%;
+  font-size: 28rpx;
+  color: #1E293B;
+  min-height: 120rpx;
+  line-height: 1.7;
+}
+
+/* 底部按钮 */
+.cancel-btn {
+  width: 168rpx;
+  height: 88rpx;
+  background-color: #FFFFFF;
+  border-radius: 44rpx;
+  border: 2rpx solid #E2E8F0;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cancel-text {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #64748B;
+}
+
+.save-btn {
+  height: 88rpx;
+  background: linear-gradient(135deg, #4ADE80 0%, #2DD4BF 100%);
+  border-radius: 44rpx;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10rpx 28rpx rgba(74, 222, 128, 0.4);
+}
+
+.save-btn-disabled {
+  opacity: 0.65;
+}
+
+.save-text {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #FFFFFF;
+  letter-spacing: 2rpx;
+}
+</style>

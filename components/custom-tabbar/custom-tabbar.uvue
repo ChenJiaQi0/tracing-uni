@@ -1,0 +1,303 @@
+<template>
+  <view class="custom-tabbar">
+    <!-- 半透明背景遮罩 -->
+    <view class="tabbar-bg"></view>
+
+    <!-- TabBar 内容 -->
+    <view class="tabbar-content">
+      <!-- 左侧两个图标 -->
+      <view class="tabbar-item" @click="switchTab(0)">
+        <image
+          :src="currentIndex === 0 ? '/static/tabbar/home-active.png' : '/static/tabbar/home.png'"
+          class="tabbar-icon"
+          mode="aspectFit"
+        ></image>
+        <text :class="['tabbar-text', currentIndex === 0 ? 'tabbar-text-active' : '']">首页</text>
+      </view>
+
+      <view class="tabbar-item" @click="switchTab(1)">
+        <image
+          :src="currentIndex === 1 ? '/static/tabbar/space-active.png' : '/static/tabbar/space.png'"
+          class="tabbar-icon"
+          mode="aspectFit"
+        ></image>
+        <text :class="['tabbar-text', currentIndex === 1 ? 'tabbar-text-active' : '']">空间</text>
+      </view>
+
+      <!-- 中央占位（拍照按钮在这里上方） -->
+      <view class="tabbar-placeholder"></view>
+
+      <!-- 右侧两个图标 -->
+      <view class="tabbar-item" @click="switchTab(2)">
+        <image
+          :src="currentIndex === 2 ? '/static/tabbar/tag-active.png' : '/static/tabbar/tag.png'"
+          class="tabbar-icon"
+          mode="aspectFit"
+        ></image>
+        <text :class="['tabbar-text', currentIndex === 2 ? 'tabbar-text-active' : '']">标签</text>
+      </view>
+
+      <view class="tabbar-item" @click="switchTab(3)">
+        <image
+          :src="currentIndex === 3 ? '/static/tabbar/user-active.png' : '/static/tabbar/user.png'"
+          class="tabbar-icon"
+          mode="aspectFit"
+        ></image>
+        <text :class="['tabbar-text', currentIndex === 3 ? 'tabbar-text-active' : '']">我的</text>
+      </view>
+    </view>
+
+    <!-- 中央浮动拍照按钮 -->
+    <view class="camera-wrapper"
+          @click="handleCamera"
+          @longpress="handleAlbum"
+          @mouseenter="onCameraHover"
+          @mouseleave="onCameraLeave">
+      <view :class="['camera-btn', isCameraPressed ? 'camera-btn-pressed' : '', isCameraHover ? 'camera-btn-hover' : '']"
+            @touchstart="onCameraPress"
+            @touchend="onCameraRelease"
+            @touchcancel="onCameraRelease">
+        <image
+          :class="['camera-icon', isCameraHover ? 'camera-icon-hover' : '']"
+          src="/static/template/custom-tab-bar/camera.png"
+          mode="aspectFit"
+        ></image>
+      </view>
+      <!-- 装饰环 -->
+      <view class="camera-ring"></view>
+      <!-- 长按提示 -->
+      <text class="camera-hint">按住选相册</text>
+    </view>
+  </view>
+</template>
+
+<script lang="uts">
+export default {
+  name: 'CustomTabbar',
+  props: {
+    current: {
+      type: Number,
+      default: 0
+    }
+  },
+  data() {
+    return {
+      currentIndex: this.current as number,
+      isCameraPressed: false,
+      isCameraHover: false
+    }
+  },
+  watch: {
+    current(newVal: number) {
+      this.currentIndex = newVal
+    }
+  },
+  methods: {
+    // 切换标签页
+    switchTab(index: number) {
+      if (this.currentIndex === index) return
+
+      // 不修改本页的 currentIndex：每个页面的 tabbar 只持有自己的选中态，
+      // 切换到其他页面时本页状态保持不变，否则返回时会显示错误的选中项
+      this.$emit('change', index)
+
+      const pages = [
+        '/pages/index/index',
+        '/pages/space/space',
+        '/pages/tags/tags',
+        '/pages/profile/profile'
+      ]
+
+      uni.switchTab({
+        url: pages[index]
+      })
+    },
+
+    // 点击 → 打开相机拍照
+    handleCamera() {
+      uni.chooseMedia({
+        count: 1,
+        mediaType: ['image'],
+        sourceType: ['camera'],
+        success: (res) => {
+          const filePath = res.tempFiles[0].tempFilePath
+          this.$emit('camera', filePath)
+        },
+        fail: (err) => {
+          // 用户取消或无权限，静默处理
+          console.log('camera fail', err)
+        }
+      })
+    },
+
+    // 长按 → 打开相册选图
+    handleAlbum() {
+      uni.chooseMedia({
+        count: 1,
+        mediaType: ['image'],
+        sourceType: ['album'],
+        success: (res) => {
+          const filePath = res.tempFiles[0].tempFilePath
+          this.$emit('album', filePath)
+        },
+        fail: (err) => {
+          console.log('album fail', err)
+        }
+      })
+    },
+
+    // 按钮按下
+    onCameraPress() {
+      this.isCameraPressed = true
+    },
+
+    // 按钮释放
+    onCameraRelease() {
+      this.isCameraPressed = false
+    },
+
+    // 鼠标悬停
+    onCameraHover() {
+      this.isCameraHover = true
+    },
+
+    // 鼠标离开
+    onCameraLeave() {
+      this.isCameraHover = false
+    }
+  }
+}
+</script>
+
+<style scoped>
+/* TabBar 容器 */
+.custom-tabbar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 180rpx;
+  z-index: 9999;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* 半透明背景 */
+.tabbar-bg {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 120rpx;
+  background-color: rgba(255, 255, 255, 0.8);
+  backdrop-filter: blur(20rpx);
+  border-top: 1rpx solid rgba(255, 255, 255, 0.3);
+  box-shadow: none;
+  pointer-events: auto;
+}
+
+/* TabBar 内容区 */
+.tabbar-content {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 120rpx;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-around;
+  padding: 0 20rpx;
+  z-index: 1;
+  pointer-events: auto;
+}
+
+/* TabBar 图标项 */
+.tabbar-item {
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16rpx;
+  height: 120rpx;
+}
+
+.tabbar-icon {
+  width: 48rpx;
+  height: 48rpx;
+  margin-bottom: 6rpx;
+}
+
+.tabbar-text {
+  font-size: 20rpx;
+  font-weight: 600;
+  color: #64748B;
+}
+
+.tabbar-text-active {
+  color: #4ADE80;
+}
+
+/* 中央占位 */
+.tabbar-placeholder {
+  width: 120rpx;
+  height: 120rpx;
+  flex-shrink: 0;
+}
+
+/* 中央浮动拍照按钮 */
+.camera-wrapper {
+  position: absolute;
+  bottom: 50rpx;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  pointer-events: auto;
+}
+
+.camera-btn {
+  width: 128rpx;
+  height: 128rpx;
+  background: linear-gradient(135deg, #4ADE80 0%, #2DD4BF 100%);
+  border-radius: 64rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: none;
+  transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  position: relative;
+}
+
+.camera-btn-hover {
+  transform: scale(1.1);
+}
+
+.camera-btn-pressed {
+  transform: scale(0.95);
+}
+
+.camera-icon {
+  width: 64rpx;
+  height: 64rpx;
+  transition: all 0.3s ease;
+}
+
+.camera-icon-hover {
+  transform: rotate(15deg) scale(1.1);
+}
+
+/* 装饰环 */
+.camera-ring {
+  display: none;
+}
+
+/* 长按提示文字 */
+.camera-hint {
+  position: absolute;
+  bottom: -36rpx;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 18rpx;
+  color: #94A3B8;
+  white-space: nowrap;
+}
+</style>
